@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Birthday Gift Card</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Caveat:wght@500;700&family=Great+Vibes&display=swap">
+<style>
+/* Layout: one burgundy screen, seven scrapbook scenes stacked and shown one at a time; tap anywhere (or the paper tag) to continue.
+   Look: deep burgundy ground, cream paper, handwriting, polaroids, washi tape. */
+:root {
+  --bg: #7a2227;
+  --bg-deep: #5e181c;
+  --paper: #f5eedf;
+  --paper-2: #efe4cf;
+  --ink: #4a1c1e;
+  --ink-soft: #7a4a4c;
+  --red: #b8323a;
+  --gold: #d8ad4c;
+  --tape: rgba(240, 220, 150, .75);
+  --display: "Fraunces", Georgia, serif;
+  --hand: "Caveat", "Segoe Print", cursive;
+  --script: "Great Vibes", "Brush Script MT", cursive;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; color: var(--paper); font-family: var(--hand); overflow: hidden; -webkit-tap-highlight-color: transparent;
+  background:
+    radial-gradient(120% 80% at 50% 10%, rgba(255,255,255,.06), transparent 60%),
+    repeating-radial-gradient(circle at 30% 20%, rgba(0,0,0,.02) 0 2px, transparent 2px 5px),
+    linear-gradient(var(--bg), var(--bg-deep));
+}
+button { font-family: inherit; cursor: pointer; user-select: none; -webkit-user-select: none; }
+button:focus { outline: none; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.scene, .timeline, .controls { user-select: none; -webkit-user-select: none; }
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+
+.stage {
+  position: relative; height: 100%; display: grid; grid-template-rows: auto 1fr auto; max-width: 900px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 10px;
+}
+.timeline { display: flex; align-items: center; justify-content: space-between; gap: 12px; z-index: 6; }
+.dots { display: flex; gap: 7px; }
+.dots button { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(245,238,223,.5); background: transparent; padding: 0; transition: background .3s, transform .3s; }
+.dots button.active { background: var(--paper); transform: scale(1.25); }
+.dots button.done { background: rgba(245,238,223,.45); border-color: transparent; }
+.scene-name { font-size: 1.1rem; color: rgba(245,238,223,.8); }
+
+.scenes { position: relative; min-height: 0; }
+.scene {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  text-align: center; opacity: 0; pointer-events: none; transform: scale(.98); transition: opacity .55s ease, transform .55s ease; overflow: hidden; cursor: pointer;
+}
+.scene.on { opacity: 1; pointer-events: auto; transform: none; }
+.hint { font-size: 1.15rem; color: rgba(245,238,223,.85); margin: 0; }
+.hint.under { position: absolute; bottom: 8px; left: 0; right: 0; }
+
+/* controls styled as paper tags */
+.controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; z-index: 6; }
+.tag {
+  background: var(--paper); color: var(--ink); border: 0; border-radius: 4px; padding: 6px 14px; font-size: 1.05rem; font-weight: 700;
+  box-shadow: 0 3px 10px rgba(0,0,0,.3); position: relative; transition: transform .15s;
+}
+.tag::before { content: ""; position: absolute; left: 50%; top: -5px; translate: -50%; width: 34px; height: 10px; background: var(--tape); transform: rotate(-3deg); }
+.tag:hover { transform: translateY(-2px); }
+.tag[disabled] { opacity: .45; cursor: default; }
+.tag.red { background: var(--red); color: var(--paper); }
+
+/* shared paper bits */
+.paper { background: var(--paper); color: var(--ink); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.note { font-family: var(--hand); font-size: clamp(1rem, 2.6vw, 1.3rem); line-height: 1.35; color: var(--ink); margin: 0; text-align: left; }
+.polaroid { background: #fff; padding: 10px 10px 34px; box-shadow: 0 10px 30px rgba(0,0,0,.4); position: relative; width: min(42vw, 190px); max-width: 100%; }
+.polaroid .photo { aspect-ratio: 1; }
+.polaroid .cap { position: absolute; left: 0; right: 0; bottom: 8px; color: var(--ink); font-size: 1rem; }
+.photo {
+  position: relative; width: 100%; background: #e7dcc7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='20' cy='20' r='1.2' fill='%23b89f7a'/%3E%3C/svg%3E");
+  overflow: hidden; display: grid; place-items: center; color: var(--ink-soft); font-size: .95rem; cursor: pointer; border: 0; padding: 0; font-family: var(--hand);
+}
+.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.photo .add { pointer-events: none; display: grid; gap: 2px; }
+.photo .add b { font-size: 1.6rem; }
+.photo.has .add { display: none; }
+.tape { position: absolute; width: 70px; height: 20px; background: var(--tape); opacity: .9; }
+.tape.stripe { background: repeating-linear-gradient(90deg, #fff 0 5px, var(--red) 5px 10px); opacity: .95; }
+.sticker { position: absolute; font-size: 2rem; filter: drop-shadow(0 4px 6px rgba(0,0,0,.35)); pointer-events: none; }
+.hand-red { font-family: var(--hand); color: var(--red); font-weight: 700; }
+
+/* 1 — envelope */
+.env-wrap { position: relative; width: min(94vw, 560px); max-width: 100%; aspect-ratio: 1.45; }
+.hint.big { font-size: clamp(1.5rem, 4.5vw, 2rem); font-weight: 700; }
+.envelope { position: absolute; left: 20%; right: 20%; top: 12%; bottom: 10%; border: 0; background: none; padding: 0; cursor: pointer; }
+.env-back { position: absolute; inset: 0; z-index: 0; background: var(--paper-2); border-radius: 8px; box-shadow: 0 16px 40px rgba(0,0,0,.45); }
+.env-card {
+  position: absolute; left: 7%; right: 7%; bottom: 10%; height: 88%; z-index: 2; background: #fbf7ee; color: var(--ink); border-radius: 4px; display: grid; place-items: center;
+  font-family: var(--script); font-size: clamp(1.7rem, 6vw, 2.6rem); line-height: 1.05; padding: 10px; transition: transform .9s cubic-bezier(.2,.8,.2,1) .3s;
+  background-image: radial-gradient(circle at 10% 90%, rgba(184,50,58,.15) 0 12px, transparent 13px);
+}
+.env-card small { display: block; font-family: var(--hand); font-size: 1.1rem; color: var(--red); }
+.env-front { position: absolute; inset: 0; z-index: 3; border-radius: 8px; background: linear-gradient(170deg, #f7f0e1, #e9ddc4); clip-path: polygon(0 32%, 50% 70%, 100% 32%, 100% 100%, 0 100%); }
+.env-flap { position: absolute; left: 0; right: 0; top: 0; height: 52%; z-index: 4; background: #f1e7d2; clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: top; transition: transform .6s ease, z-index 0s .3s; border-radius: 8px 8px 0 0; }
+.env-heart { position: absolute; left: 50%; top: 48%; translate: -50% -50%; z-index: 5; font-size: 1.4rem; transition: opacity .3s; }
+.envelope.open .env-flap { transform: rotateX(180deg); z-index: 1; }
+.envelope.open .env-heart { opacity: 0; }
+.envelope.open .env-card { transform: translateY(-58%); }
+.envelope:not(.open) { animation: nudge 2.6s ease-in-out infinite; }
+@keyframes nudge { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+.env-wrap .sticker.cam { left: -2%; bottom: 10%; font-size: clamp(3.4rem, 11vw, 5.4rem); transform: rotate(-8deg); z-index: 2; }
+.bq-wrap { text-align: center; }
+.bq-title { font-family: var(--script); font-size: clamp(2rem, 8vw, 3.4rem); margin: 0 0 4px; color: var(--paper); opacity: 0; transform: translateY(10px) scale(.9); transition: all .8s cubic-bezier(.2,.8,.2,1); text-shadow: 0 4px 20px rgba(0,0,0,.4); }
+.bq-wrap.done .bq-title { opacity: 1; transform: none; }
+.bq { width: min(92vw, 440px); height: auto; overflow: visible; filter: drop-shadow(0 10px 14px rgba(0,0,0,.35)); }
+.bq-note { font-family: var(--hand); font-weight: 700; font-size: clamp(1.15rem, 3.6vw, 1.5rem); line-height: 1.3; color: var(--ink); background: var(--paper); border-radius: 6px; padding: 10px 16px; margin: 6px auto 0; width: min(88vw, 400px); min-height: 3.4em; display: grid; place-items: center; box-shadow: 0 8px 20px rgba(0,0,0,.35); transform: rotate(-1.5deg); opacity: 0; transition: opacity .35s; }
+.bq-note.show { opacity: 1; animation: notepop .5s cubic-bezier(.3,1.6,.5,1); }
+@keyframes notepop { from { transform: rotate(-1.5deg) scale(.85) } to { transform: rotate(-1.5deg) scale(1) } }
+.bq .bud { cursor: pointer; }
+.bq .bud .bd { transform-box: fill-box; transform-origin: 50% 100%; animation: budwig 1.6s ease-in-out infinite alternate; }
+.bq .bud .fl { transform-box: fill-box; transform-origin: 50% 50%; transform: scale(0); opacity: 0; transition: transform .7s cubic-bezier(.3,1.6,.5,1), opacity .3s; }
+.bq .bud.bloom .fl { transform: scale(1.15); opacity: 1; }
+.bq .bud.bloom .bd { display: none; }
+@keyframes budwig { from { transform: rotate(-6deg) scale(1) } to { transform: rotate(6deg) scale(1.12) } }
+.bouquet { position: absolute; right: -4%; bottom: -2%; width: clamp(120px, 34%, 200px); height: auto; transform: rotate(12deg); filter: drop-shadow(0 8px 10px rgba(0,0,0,.4)); pointer-events: none; z-index: 2; }
+
+/* 3 — diary book */
+.book { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: min(92vw, 560px); max-width: 100%; aspect-ratio: 1.55; perspective: 1400px; cursor: pointer; }
+.page { background: var(--paper); color: var(--ink); box-shadow: 0 14px 40px rgba(0,0,0,.4); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 18px 20px; position: relative; min-width: 0; }
+.page.left { border-radius: 10px 2px 2px 10px; }
+.page.right { border-radius: 2px 10px 10px 2px; transform-origin: left center; transition: transform .9s ease; backface-visibility: hidden; }
+.book.flip .page.right { transform: rotateY(-160deg); }
+.rings { position: absolute; left: 50%; top: 0; bottom: 0; translate: -50%; width: 26px; display: flex; flex-direction: column; justify-content: space-evenly; z-index: 3; pointer-events: none; }
+.rings i { display: block; height: 14px; border-radius: 8px; background: linear-gradient(#bfbfc4, #7c7c84); box-shadow: 0 2px 3px rgba(0,0,0,.5); }
+.age { font-family: var(--display); font-weight: 900; font-size: clamp(3.4rem, 12vw, 6rem); line-height: 1; color: var(--bg); position: relative; }
+.age .cake { position: absolute; right: -0.55em; top: .1em; font-size: .4em; }
+.page .note { text-align: center; font-size: clamp(.9rem, 2.4vw, 1.15rem); }
+.page.right .polaroid { transform: rotate(3deg); }
+.page.right .tape.stripe { left: -22px; top: 14px; transform: rotate(-35deg); }
+.page.right .fav { position: absolute; right: -16px; top: -14px; transform: rotate(8deg); font-size: 1.2rem; }
+.page.right .star { right: -14px; bottom: 20px; font-size: 1.4rem; }
+.page.right .cap2 { font-size: 1rem; margin-top: 6px; }
+
+/* 3 — messages and photos */
+.msgs { display: grid; gap: 22px; width: min(94vw, 680px); max-width: 100%; }
+.row { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; opacity: 0; transform: translateY(16px); transition: opacity .6s, transform .6s; }
+.row.show { opacity: 1; transform: none; }
+.row.r2 { grid-template-columns: 1fr auto; }
+.row .note { color: var(--paper); font-size: clamp(.95rem, 2.4vw, 1.2rem); max-width: 42ch; min-width: 0; }
+.env-photo { position: relative; width: min(40vw, 180px); max-width: 100%; aspect-ratio: 1.1; }
+.env-photo .flap { position: absolute; inset: 0 0 25% 0; background: var(--paper-2); border-radius: 6px; transform: rotate(-6deg); box-shadow: 0 8px 20px rgba(0,0,0,.35); }
+.env-photo .flap::after { content: "♡"; position: absolute; left: 14px; top: 8px; color: var(--red); font-family: var(--hand); font-size: 1.2rem; }
+.env-photo .photo { position: absolute; left: 10%; right: 0; bottom: 0; width: auto; aspect-ratio: 1.3; border: 6px solid #fff; box-shadow: 0 8px 20px rgba(0,0,0,.35); }
+.taped { position: relative; width: min(40vw, 190px); max-width: 100%; }
+.taped .photo { aspect-ratio: 1.3; border: 7px solid #fff; box-shadow: 0 10px 28px rgba(0,0,0,.4); }
+.taped .tape.a { left: -24px; top: -8px; transform: rotate(-40deg); }
+.taped .tape.b { right: -24px; bottom: -8px; transform: rotate(-40deg); }
+.taped .sticker { left: -10px; top: -14px; font-size: 1.3rem; }
+
+/* 4 — film strip */
+.strip-wrap { position: relative; width: 100vw; max-width: 100%; transform: translateX(110%); transition: transform 1s cubic-bezier(.2,.8,.2,1); --fw: 210px; --gap: 20px; }
+@media (min-width: 700px) and (min-height: 720px) { .strip-wrap { --fw: 300px; } }
+.scene.on .strip-wrap { transform: none; }
+.reel { overflow: hidden; background: #141212; box-shadow: 0 16px 40px rgba(0,0,0,.5); }
+.reel-track {
+  display: flex; width: max-content; padding: 28px 0 28px var(--gap);
+  background-image: radial-gradient(rgba(255,255,255,.9) 0 3px, transparent 3.5px), radial-gradient(rgba(255,255,255,.9) 0 3px, transparent 3.5px);
+  background-size: 20px 12px, 20px 12px; background-position: 0 7px, 0 calc(100% - 7px); background-repeat: repeat-x, repeat-x;
+}
+.reel-track.run { animation: reel var(--dur, 40s) linear 3s infinite; } /* first photo rests 3s, then the film drifts */
+.rs { position: absolute; z-index: 3; background: none; border: 0; padding: 0; cursor: pointer; line-height: 1; filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); animation: rsbob 2.4s ease-in-out infinite alternate; transform: rotate(var(--r, 0deg)); }
+.rs.pop { animation: rspop .6s ease-out; }
+@keyframes rsbob { from { transform: translateY(0) rotate(var(--r)) } to { transform: translateY(-9px) rotate(calc(var(--r) + 8deg)) } }
+@keyframes rspop { 0% { transform: scale(1) rotate(var(--r)) } 40% { transform: scale(1.6) rotate(calc(var(--r) + 25deg)) } 100% { transform: scale(1) rotate(var(--r)) } }
+.scene:not(.on) .reel-track, .reel.paused .reel-track { animation-play-state: paused; }
+@keyframes reel { to { transform: translateX(-50%) } }
+.frame { flex: none; width: var(--fw); aspect-ratio: .8; margin-right: var(--gap); background: #ddd; border-radius: 3px; overflow: hidden; cursor: pointer; padding: 0; border: 0; filter: sepia(.2) contrast(1.05); }
+.frame img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.snap { position: fixed; left: 50%; top: 46%; z-index: 8; width: min(80vw, 340px); background: var(--paper); padding: 12px 12px 40px; box-shadow: 0 20px 60px rgba(0,0,0,.6); transform: translate(-50%,-50%) rotate(-3deg) scale(.6); opacity: 0; pointer-events: none; transition: transform .45s cubic-bezier(.3,1.5,.5,1), opacity .25s; }
+.snap.show { transform: translate(-50%,-50%) rotate(-3deg) scale(1); opacity: 1; pointer-events: auto; }
+.snap img { width: 100%; aspect-ratio: .85; object-fit: cover; display: block; }
+.snap .cap { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-family: var(--hand); font-weight: 700; font-size: 1.3rem; color: var(--ink); }.flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 7; }
+.flash.go { animation: flash .45s ease-out; }
+@keyframes flash { 0% { opacity: .9 } 100% { opacity: 0 } }
+
+/* 5 — stamp note + cassette */
+.stamp-scene { position: relative; width: min(94vw, 620px); max-width: 100%; display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: center; }
+.stamp {
+  --r: 7px; position: relative; padding: 24px 22px; color: var(--ink);
+  background:
+    radial-gradient(var(--r), transparent 98%, var(--paper)) calc(-1 * var(--r)) calc(-1 * var(--r)) / calc(2 * var(--r)) calc(2 * var(--r)) round,
+    linear-gradient(var(--paper) 0 0) no-repeat 50% / calc(100% - 2 * var(--r)) calc(100% - 2 * var(--r));
+  filter: drop-shadow(0 10px 24px rgba(0,0,0,.4)); min-width: 0;
+}
+.stamp .note { text-align: center; font-size: clamp(.95rem, 2.3vw, 1.15rem); }
+.stamp .bow { left: 14px; top: 10px; font-size: 1.3rem; }
+.stamp .st { right: 18px; top: 14px; font-size: 1.1rem; }
+.stamp .st2 { left: 34px; bottom: 16px; font-size: 1rem; }
+.stamp-scene .polaroid { transform: rotate(4deg); justify-self: center; }
+.stamp-scene .polaroid .heart { right: -14px; top: -10px; font-size: 1.6rem; }
+.cassette {
+  position: relative; width: 150px; height: 92px; background: #2a2626; border-radius: 10px; border: 0; padding: 0; cursor: pointer;
+  box-shadow: 0 12px 30px rgba(0,0,0,.5); justify-self: start; margin-top: -30px; transform: rotate(-8deg); transition: transform .2s;
+}
+.cassette:hover { transform: rotate(-8deg) scale(1.04); }
+.cassette .label { position: absolute; left: 10px; right: 10px; top: 10px; height: 46px; background: var(--paper); border-radius: 4px; }
+.cassette .reel { position: absolute; top: 20px; width: 26px; height: 26px; border-radius: 50%; border: 6px dotted #333; background: #fff; }
+.cassette .reel.l { left: 32px; } .cassette .reel.r { right: 32px; }
+.cassette.playing .reel { animation: spin 1.4s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg) } }
+.cassette .txt { position: absolute; left: 0; right: 0; bottom: 8px; color: #ddd; font-size: .95rem; }
+.cassette .notes { position: absolute; right: -26px; bottom: -10px; font-size: 1.6rem; filter: drop-shadow(0 3px 4px rgba(0,0,0,.4)); }
+.bear { position: absolute; left: -16px; bottom: -22px; font-size: 3rem; transform: rotate(-6deg); }
+.stamp-scene .cass-wrap { grid-column: 1 / -1; display: flex; justify-content: center; }
+
+/* 6 — finale */
+.finale .script { font-family: var(--script); font-size: clamp(2.8rem, 11vw, 5.6rem); line-height: 1; color: var(--paper); text-shadow: 0 6px 30px rgba(0,0,0,.4); margin: 0; }
+.finale .bigage { font-family: var(--display); font-weight: 900; font-size: clamp(3rem, 14vw, 7rem); line-height: 1; color: var(--gold); }
+.finale .note { color: var(--paper); text-align: center; max-width: 36ch; }
+.finale .pols { display: flex; gap: 18px; justify-content: center; align-items: flex-end; }
+.finale .pols .polaroid { width: min(36vw, 160px); }
+.finale .pols .polaroid:first-child { transform: rotate(-5deg); }
+.finale .pols .polaroid:last-child { transform: rotate(4deg) translateY(-10px); }
+.finale .pols .tape.stripe { left: 50%; top: -8px; translate: -50%; }
+
+/* personalize panel */
+.panel {
+  position: fixed; inset: auto 0 0 0; z-index: 20; background: var(--paper); color: var(--ink); font-family: var(--hand);
+  border-radius: 18px 18px 0 0; padding: 18px; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -10px 40px rgba(0,0,0,.4); max-height: 88%; overflow-y: auto; max-width: 640px; margin: 0 auto;
+}
+.panel h2 { font-family: var(--display); font-size: 1.4rem; margin: 0 0 10px; color: var(--bg); }
+.panel form { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+.panel label { display: grid; gap: 3px; font-size: 1rem; font-weight: 700; min-width: 0; }
+.panel label.wide { grid-column: 1 / -1; }
+.panel input, .panel textarea { font-family: var(--hand); font-size: 1.1rem; padding: 7px 10px; border: 2px solid #d9c9a8; border-radius: 8px; background: #fff; color: inherit; width: 100%; min-width: 0; }
+.panel textarea { min-height: 70px; resize: vertical; }
+.panel .row2 { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; align-items: center; }
+.panel .small { font-size: .95rem; color: var(--ink-soft); grid-column: 1 / -1; margin: 0; }
+@media (max-width: 520px) {
+  .panel form { grid-template-columns: 1fr; }
+  .row, .row.r2 { grid-template-columns: 1fr; justify-items: center; }
+  .row .note { text-align: center; }
+  .row.r2 .note { order: 2; }
+  .stamp-scene { grid-template-columns: 1fr; }
+  .stamp-scene .polaroid { transform: rotate(4deg) scale(.9); }
+  .cassette { margin-top: -10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .envelope:not(.open), .cassette.playing .reel { animation: none; }
+  .scene, .env-card, .page.right, .strip-wrap, .row { transition-duration: .01s; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="fx"></canvas>
+<div class="flash" id="flash"></div>
+<div class="stage">
+  <div class="timeline">
+    <div class="dots" id="dots" aria-label="Scenes"></div>
+    <div class="scene-name" id="sceneName">1 of 7</div>
+  </div>
+
+  <div class="scenes">
+    <!-- 1 envelope -->
+    <section class="scene on" data-name="a letter for you">
+      <div class="env-wrap">
+        <span class="sticker cam">📷</span>
+        <button class="envelope" id="envelope" aria-label="Open the envelope">
+          <div class="env-back"></div>
+          <div class="env-card">Happy<br>Birthday<small>to the best mom, <span class="name-slot">Mom</span></small></div>
+          <div class="env-front"></div>
+          <div class="env-flap"></div>
+          <div class="env-heart">❤️</div>
+        </button>
+        <svg class="bouquet" viewBox="0 0 200 270" aria-hidden="true">
+          <defs>
+            <g id="lily">
+              <g fill="#fbf7ef" stroke="#e6dcc8" stroke-width="1.2">
+                <ellipse rx="7" ry="22" cy="-16"/><ellipse rx="7" ry="22" cy="-16" transform="rotate(60)"/><ellipse rx="7" ry="22" cy="-16" transform="rotate(120)"/>
+                <ellipse rx="7" ry="22" cy="-16" transform="rotate(180)"/><ellipse rx="7" ry="22" cy="-16" transform="rotate(240)"/><ellipse rx="7" ry="22" cy="-16" transform="rotate(300)"/>
+              </g>
+              <g stroke="#d8ad4c" stroke-width="1.6" stroke-linecap="round"><line x1="0" y1="0" x2="-6" y2="-10"/><line x1="0" y1="0" x2="6" y2="-9"/><line x1="0" y1="0" x2="0" y2="-12"/><line x1="0" y1="0" x2="-4" y2="8"/><line x1="0" y1="0" x2="5" y2="7"/></g>
+              <g fill="#c2611f"><circle cx="-6" cy="-10" r="1.8"/><circle cx="6" cy="-9" r="1.8"/><circle cx="0" cy="-12" r="1.8"/><circle cx="-4" cy="8" r="1.8"/><circle cx="5" cy="7" r="1.8"/></g>
+            </g>
+            <g id="rose">
+              <circle r="17" fill="#b8323a"/>
+              <path d="M-11 2a11 11 0 1 1 22 0a8 8 0 1 1 -16 0a5 5 0 1 1 10 0a2.5 2.5 0 1 1 -5 0" fill="none" stroke="#8c1f27" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M-16 -4a17 17 0 0 1 14 -13" fill="none" stroke="#d94b55" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <g id="leaf"><path d="M0 0c14 -4 26 6 30 20c-14 4 -26 -6 -30 -20z" fill="#5f8a4e" stroke="#466b3a" stroke-width="1"/></g>
+          </defs>
+          <g><use href="#leaf" transform="translate(28 70) rotate(-40)"/><use href="#leaf" transform="translate(160 60) rotate(200)"/><use href="#leaf" transform="translate(40 120) rotate(-10)"/><use href="#leaf" transform="translate(165 115) rotate(190)"/><use href="#leaf" transform="translate(95 40) rotate(-80)"/></g>
+          <g stroke="#5f8a4e" stroke-width="3" stroke-linecap="round"><line x1="60" y1="90" x2="100" y2="190"/><line x1="100" y1="60" x2="100" y2="190"/><line x1="140" y1="90" x2="100" y2="190"/><line x1="75" y1="130" x2="100" y2="190"/><line x1="125" y1="130" x2="100" y2="190"/></g>
+          <use href="#rose" transform="translate(62 92)"/><use href="#rose" transform="translate(138 92)"/><use href="#rose" transform="translate(100 60)"/>
+          <use href="#lily" transform="translate(100 118) scale(1.05)"/><use href="#lily" transform="translate(50 130) scale(.9) rotate(15)"/><use href="#lily" transform="translate(150 130) scale(.9) rotate(-15)"/>
+          <use href="#rose" transform="translate(100 160) scale(.85)"/>
+          <path d="M34 150L166 150L108 262L92 262Z" fill="#efe4cf"/>
+          <path d="M34 150L100 175L166 150L108 262L92 262Z" fill="#e4d6b9"/>
+          <path d="M34 150Q100 190 166 150" fill="none" stroke="#d6c7a6" stroke-width="2"/>
+          <path d="M56 194L144 194L136 210L64 210Z" fill="#b8323a"/>
+          <g fill="#b8323a"><path d="M100 202c-8 -16 -30 -16 -26 -2c3 10 18 8 26 2z"/><path d="M100 202c8 -16 30 -16 26 -2c-3 10 -18 8 -26 2z"/><path d="M100 204l-10 26l8 -4l2 -22z"/><path d="M100 204l10 26l-8 -4l-2 -22z"/></g>
+          <circle cx="100" cy="202" r="4.5" fill="#8c1f27"/>
+        </svg>
+      </div>
+      <p class="hint big">click me!</p>
+    </section>
+
+    <!-- 3 diary book -->
+    <section class="scene" data-name="diary">
+      <div class="book" id="book">
+        <div class="page left">
+          <div class="age"><span id="ageNum">♡</span><span class="cake">🧁</span></div>
+          <p class="note" id="bookMsg"></p>
+        </div>
+        <div class="rings"><i></i><i></i><i></i></div>
+        <div class="page right">
+          <div class="polaroid">
+            <span class="tape stripe"></span>
+            <span class="fav hand-red">Favorite person ♡</span>
+            <button class="photo" data-slot="0" aria-label="Add a photo"><span class="add"><b>📷</b>tap to add photo</span></button>
+            <span class="sticker star">⭐</span>
+          </div>
+          <div class="cap2 hand-red" id="bookCap">We love you!</div>
+        </div>
+      </div>
+      <p class="hint">tap the book to turn the page</p>
+    </section>
+
+    <!-- 3 messages and photos -->
+    <section class="scene" data-name="little notes">
+      <div class="msgs">
+        <div class="row" id="row1">
+          <div class="env-photo"><div class="flap"></div><button class="photo" data-slot="1" aria-label="Add a photo"><span class="add"><b>📷</b>tap to add photo</span></button></div>
+          <p class="note" id="msg1"></p>
+        </div>
+        <div class="row r2" id="row2">
+          <p class="note" id="msg2"></p>
+          <div class="taped"><span class="sticker">⭐</span><span class="tape a"></span><button class="photo" data-slot="2" aria-label="Add a photo"><span class="add"><b>📷</b>tap to add photo</span></button><span class="tape b"></span></div>
+        </div>
+      </div>
+      <p class="hint under" id="msgHint">tap to read the next note</p>
+    </section>
+
+    <!-- 4 film strip -->
+    <section class="scene" data-name="photobooth">
+      <div class="strip-wrap">
+        <div class="reel" id="reel"><div class="reel-track" id="reelTrack"></div></div>
+        <button class="rs" style="left:2%;top:-34px;--r:-18deg;font-size:4.2rem" aria-label="Ribbon">🎀</button>
+        <button class="rs" style="right:3%;bottom:-34px;--r:14deg;font-size:3.8rem;animation-delay:-.6s" aria-label="Teddy">🧸</button>
+      </div>
+      <div class="snap" id="snap"><img alt=""><div class="cap">♡ snap! ♡</div></div>
+      <p class="hint" style="margin-top:56px">our favourite moments with you · tap a photo to snap it, tap the stickers to play · tap here to continue</p>
+    </section>
+
+    <!-- 5 stamp note + cassette -->
+    <section class="scene" data-name="a song for you">
+      <div class="stamp-scene">
+        <div class="stamp">
+          <span class="sticker bow">🎀</span><span class="sticker st">⭐</span><span class="sticker st2">⭐</span>
+          <p class="note" id="noteMsg"></p>
+        </div>
+        <div class="polaroid">
+          <span class="sticker heart">💝</span>
+          <button class="photo" data-slot="9" aria-label="Add a photo"><span class="add"><b>📷</b>tap to add photo</span></button>
+        </div>
+        <div class="cass-wrap">
+          <button class="cassette" id="cassette" aria-pressed="false" aria-label="Play the birthday tune">
+            <span class="bear">🧸</span>
+            <div class="label"></div><div class="reel l"></div><div class="reel r"></div>
+            <div class="txt" id="cassTxt">click me!</div>
+            <span class="notes">🎵</span>
+          </button>
+        </div>
+      </div>
+      <p class="hint">tap the cassette to pause or play the music</p>
+    </section>
+
+    <!-- 6 bouquet -->
+    <section class="scene" data-name="flowers for you">
+      <div class="bq-wrap">
+        <p class="bq-title">Happy Birthday, <span class="name-slot">Mom</span>!</p>
+        <svg class="bq" viewBox="0 0 360 330" aria-label="Tap the buds to bloom a bouquet">
+          <defs>
+            <g id="bqrose"><circle r="24" fill="#b8323a"/><circle r="17" fill="#cf4650"/><path d="M-12 -2c4 -12 20 -12 24 0c-2 12 -20 14 -24 0z" fill="#b8323a" stroke="#8c1f27" stroke-width="2"/><path d="M-6 0c2 -6 10 -6 12 0" fill="none" stroke="#8c1f27" stroke-width="2.5" stroke-linecap="round"/></g>
+            <g id="bqlily"><g fill="#fffaf0" stroke="#d9c9a8" stroke-width="1.5"><ellipse cy="-20" rx="10" ry="22"/><ellipse cy="-20" rx="10" ry="22" transform="rotate(60)"/><ellipse cy="-20" rx="10" ry="22" transform="rotate(120)"/><ellipse cy="-20" rx="10" ry="22" transform="rotate(180)"/><ellipse cy="-20" rx="10" ry="22" transform="rotate(240)"/><ellipse cy="-20" rx="10" ry="22" transform="rotate(300)"/></g><circle r="5" fill="#d8ad4c"/><g stroke="#b8323a" stroke-width="2" stroke-linecap="round"><line y2="-12"/><line y2="-12" transform="rotate(72)"/><line y2="-12" transform="rotate(144)"/></g></g>
+          </defs>
+          <g stroke="#5f8a4e" stroke-width="4" stroke-linecap="round" fill="none">
+            <path d="M180 270Q180 160 180 70"/><path d="M180 270Q150 190 105 105"/><path d="M180 270Q210 190 255 105"/><path d="M180 270Q120 220 62 170"/><path d="M180 270Q240 220 298 170"/><path d="M180 270Q165 230 140 190"/><path d="M180 270Q195 230 220 190"/>
+          </g>
+          <g id="bqleaves">
+            <defs><g id="bqleaf"><path d="M0 0C-16 -18 -14 -48 0 -66C14 -48 16 -18 0 0Z" fill="#5f8a4e" stroke="#466b3a" stroke-width="1.5"/><path d="M0 -4L0 -58" stroke="#466b3a" stroke-width="1.5" fill="none"/></g></defs>
+            <use href="#bqleaf" transform="translate(176 230) rotate(-75) scale(1.1)"/><use href="#bqleaf" transform="translate(184 230) rotate(75) scale(1.1)"/>
+            <use href="#bqleaf" transform="translate(172 215) rotate(-50) scale(1)"/><use href="#bqleaf" transform="translate(188 215) rotate(50) scale(1)"/>
+            <use href="#bqleaf" transform="translate(160 190) rotate(-95) scale(.95)"/><use href="#bqleaf" transform="translate(200 190) rotate(95) scale(.95)"/>
+            <use href="#bqleaf" transform="translate(150 165) rotate(-30) scale(.9)"/><use href="#bqleaf" transform="translate(210 165) rotate(30) scale(.9)"/>
+            <use href="#bqleaf" transform="translate(175 150) rotate(-12) scale(.9)"/><use href="#bqleaf" transform="translate(186 150) rotate(14) scale(.9)"/>
+            <use href="#bqleaf" transform="translate(120 205) rotate(-110) scale(.85)"/><use href="#bqleaf" transform="translate(240 205) rotate(110) scale(.85)"/>
+            <use href="#bqleaf" transform="translate(92 150) rotate(-55) scale(.8)"/><use href="#bqleaf" transform="translate(268 150) rotate(55) scale(.8)"/>
+          </g>
+          <path d="M120 250L240 250L222 322L138 322Z" fill="#efe4cf"/><path d="M120 250L240 250L236 270L124 270Z" fill="#b8323a"/>
+          <g class="bud" data-k="rose" transform="translate(180 70)"><g class="bd"><ellipse rx="11" ry="15" fill="#8c1f27"/><path d="M-9 8Q0 24 9 8" fill="#5f8a4e"/></g><g class="fl"><use href="#bqrose"/></g></g>
+          <g class="bud" data-k="lily" transform="translate(105 105)"><g class="bd"><ellipse rx="10" ry="16" fill="#f5eedf" stroke="#d9c9a8" stroke-width="2"/></g><g class="fl"><use href="#bqlily"/></g></g>
+          <g class="bud" data-k="lily" transform="translate(255 105)"><g class="bd"><ellipse rx="10" ry="16" fill="#f5eedf" stroke="#d9c9a8" stroke-width="2"/></g><g class="fl"><use href="#bqlily"/></g></g>
+          <g class="bud" data-k="rose" transform="translate(62 170)"><g class="bd"><ellipse rx="11" ry="15" fill="#8c1f27"/><path d="M-9 8Q0 24 9 8" fill="#5f8a4e"/></g><g class="fl"><use href="#bqrose"/></g></g>
+          <g class="bud" data-k="rose" transform="translate(298 170)"><g class="bd"><ellipse rx="11" ry="15" fill="#8c1f27"/><path d="M-9 8Q0 24 9 8" fill="#5f8a4e"/></g><g class="fl"><use href="#bqrose"/></g></g>
+          <g class="bud" data-k="lily" transform="translate(140 190)"><g class="bd"><ellipse rx="10" ry="16" fill="#f5eedf" stroke="#d9c9a8" stroke-width="2"/></g><g class="fl"><use href="#bqlily"/></g></g>
+          <g class="bud" data-k="lily" transform="translate(220 190)"><g class="bd"><ellipse rx="10" ry="16" fill="#f5eedf" stroke="#d9c9a8" stroke-width="2"/></g><g class="fl"><use href="#bqlily"/></g></g>
+        </svg>
+        <p class="bq-note" id="bqNote"></p>
+      </div>
+      <p class="hint" id="bqHint">tap each bud to make it bloom</p>
+    </section>
+
+    <!-- 7 finale -->
+    <section class="scene finale" data-name="celebrate">
+      <div class="bigage" id="ageBig" hidden></div>
+      <p class="script">Happy Birthday, <span class="name-slot">Mom</span>!</p>
+      <div class="pols">
+        <div class="polaroid"><span class="tape stripe"></span><button class="photo" data-slot="10" aria-label="Add a photo"><span class="add"><b>📷</b>add</span></button><div class="cap">then</div></div>
+        <div class="polaroid"><span class="tape stripe"></span><button class="photo" data-slot="11" aria-label="Add a photo"><span class="add"><b>📷</b>add</span></button><div class="cap">and always</div></div>
+      </div>
+      <p class="note" id="fromLine"></p>
+      <div class="controls" style="margin-top:10px">
+        <button class="tag red" id="replay">Play it again ♡</button>
+        <button class="tag" id="moreFx">More hearts</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="controls">
+    <button class="tag" id="prev">← back</button>
+    <button class="tag red" id="next">next →</button>
+    <button class="tag" id="musicTag" aria-pressed="false">♪ music</button>
+    <button class="tag" id="personalize">personalize ✎</button>
+  </div>
+</div>
+
+<input type="file" id="file" accept="image/*" hidden>
+<!-- Optional: put your own song.mp3 next to this file. Without it, a built-in birthday tune plays. -->
+<audio id="song" src="song.mp3" preload="auto" loop></audio>
+
+<div class="panel" id="panel" hidden>
+  <h2>Make it hers</h2>
+  <form id="form">
+    <label>Her name <input id="fName" placeholder="Mom"></label>
+    <label>Age (optional) <input id="fAge" inputmode="numeric" placeholder="50"></label>
+    <label class="wide">Diary page note <textarea id="fBook"></textarea></label>
+    <label class="wide">First little note <textarea id="fMsg1"></textarea></label>
+    <label class="wide">Second little note <textarea id="fMsg2"></textarea></label>
+    <label class="wide">Stamp note (last page) <textarea id="fNote"></textarea></label>
+    <label class="wide">From <input id="fFrom" placeholder="With all our love, your family"></label>
+    <p class="small">Tap any frame to try a photo. Changes made here stay in this browser only. To change the card for everyone, add files to the photos folder and edit the text in index.html.</p>
+    <div class="row2">
+      <button type="button" class="tag" id="clearPhotos">Undo my photo swaps</button>
+      <span style="display:flex;gap:8px"><button type="button" class="tag" id="closePanel">Cancel</button><button type="submit" class="tag red">Save and replay</button></span>
+    </div>
+  </form>
+</div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- data ----------
+  const defaults = {
+    name: 'Mom', age: '',
+    book: "Happy Birthday, Mom!\nAnother year of being you, and somehow you keep making our lives a little better just by being in them. ♡",
+    msg1: "It's kind of funny how a whole year can pass without us even realizing it. There have been so many versions of us packed into these months, random plans, silly jokes, quiet evenings, and days that somehow became unforgettable. We hope today reminds you just how loved you are.",
+    msg2: "If we could keep a little box of everything from this year, it would be full of photos, conversations, and all the moments that meant more than they seemed at the time. For now, we just want you to enjoy being celebrated today, because you absolutely deserve it. ❤️",
+    note: "And just like that, another little chapter becomes a memory. We hope you always remember how loved you are, not just today, but in all the ordinary moments in between. Here's to late-night talks, unexpected adventures, and all the memories we haven't made yet. Whatever comes next, we're so lucky you're our mom.",
+    from: 'With all our love, your family'
+  };
+  let data = { ...defaults }, photos = {};
+  try { const s = localStorage.getItem('birthday-card'); if (s) data = { ...defaults, ...JSON.parse(s) }; } catch {}
+  try { const p = localStorage.getItem('birthday-card-photos'); if (p) photos = JSON.parse(p); } catch {}
+
+  // Your photos: photos/01.jpg to photos/16.jpg. A missing file shows a numbered placeholder.
+  // 01 diary, 02-03 little notes, 10 cassette page, 11-12 last page, all others film reel.
+  // A photo added by tapping a frame overrides the file in this browser only.
+  const inlinePhotos = Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i, `photos/${String(i + 1).padStart(2, '0')}.jpg`]));
+  const reelIds = [3, 12, 4, 13, 5, 15, 6, 14, 7, 8];
+  // Optional crop position per slot (slot = photo number minus 1), for example { 0: '50% 30%' }
+  const focus = {};
+
+  const placeholder = id => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500"><rect width="400" height="500" fill="#e7dcc7"/><text x="200" y="260" font-family="cursive" font-size="48" text-anchor="middle" fill="#7a4a4c">photo ${String(+id + 1).padStart(2, '0')}</text></svg>`);
+  function setPhoto(img, id) {
+    img.onerror = () => { img.onerror = null; img.src = placeholder(id); };
+    img.src = photos[id] || inlinePhotos[id];
+    img.style.objectPosition = photos[id] ? 'center' : (focus[id] || 'center');
+  }
+
+  // film reel: every photo twice, so the loop is seamless
+  const SEC_PER_FRAME = 3.4, LOOPS = 2;
+  function paintReel() {
+    const track = document.getElementById('reelTrack'); if (!track) return;
+    track.textContent = '';
+    [0, 1].forEach(() => reelIds.forEach(id => {
+      const b = document.createElement('button'); b.className = 'frame'; b.setAttribute('aria-label', 'Snap this photo');
+      const img = document.createElement('img'); img.alt = ''; setPhoto(img, id); b.append(img); track.append(b);
+    }));
+    track.style.setProperty('--dur', (reelIds.length * SEC_PER_FRAME) + 's');
+  }
+  function applyData() {
+    $$('.name-slot').forEach(el => el.textContent = data.name || 'Mom');
+    $('#ageNum').textContent = data.age || '♡';
+    $('#bookMsg').textContent = data.book; $('#msg1').textContent = data.msg1; $('#msg2').textContent = data.msg2; $('#noteMsg').textContent = data.note;
+    $('#fromLine').textContent = data.from;
+    const age = $('#ageBig'); age.hidden = !data.age; age.textContent = data.age;
+    paintReel();
+    $$('.photo').forEach(ph => {
+      let img = $('img', ph);
+      if (!img) { img = document.createElement('img'); img.alt = ''; ph.prepend(img); }
+      setPhoto(img, ph.dataset.slot); ph.classList.add('has');
+    });
+  }
+
+  // photo slots: tap to pick an image, downscale, keep in this browser
+  let activeSlot = null; const file = $('#file');
+  $$('.photo').forEach(ph => ph.addEventListener('click', e => { e.stopPropagation(); activeSlot = ph.dataset.slot; file.value = ''; file.click(); }));
+  file.onchange = () => {
+    const f = file.files[0]; if (!f || activeSlot === null) return;
+    const img = new Image(); const url = URL.createObjectURL(f);
+    img.onload = () => {
+      const max = 900, k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      photos[activeSlot] = c.toDataURL('image/jpeg', .82); URL.revokeObjectURL(url);
+      try { localStorage.setItem('birthday-card-photos',JSON.stringify(photos)); } catch {}
+      applyData();
+    };
+    img.src = url;
+  };
+  $('#clearPhotos').onclick = () => { photos = {}; try { localStorage.removeItem('birthday-card-photos'); } catch {} applyData(); };
+
+  // ---------- particles ----------
+  const canvas = $('#fx'), ctx = canvas.getContext('2d');
+  let W, H, parts = [], raf = null;
+  const colors = ['#f5eedf', '#d8ad4c', '#b8323a', '#ffffff', '#e9ddc4'];
+  const size = () => { W = canvas.width = innerWidth * devicePixelRatio; H = canvas.height = innerHeight * devicePixelRatio; };
+  addEventListener('resize', size); size();
+  function add(p) { parts.push(p); loop(); }
+  function burst(x, y, n = 40, spread = 6, heart = false) {
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, sp = (Math.random() * spread + 2) * devicePixelRatio;
+      add({ x: x * devicePixelRatio, y: y * devicePixelRatio, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2, life: 1, decay: .008 + Math.random() * .008, c: colors[Math.random() * colors.length | 0], w: (4 + Math.random() * 5) * devicePixelRatio, r: Math.random() * 6.28, vr: (Math.random() - .5) * .3, heart }); }
+  }
+  function rain(n = 100, heart = true) { for (let i = 0; i < n; i++) add({ x: Math.random() * W, y: -20 - Math.random() * H * .5, vx: (Math.random() - .5) * 1.5, vy: 1.5 + Math.random() * 3, life: 1, decay: .003, c: heart ? (Math.random() < .5 ? '#b8323a' : '#f5eedf') : colors[Math.random() * colors.length | 0], w: (6 + Math.random() * 7) * devicePixelRatio, r: Math.random() * 6.28, vr: (Math.random() - .5) * .2, heart }); }
+  function drawHeart(s) { ctx.beginPath(); ctx.moveTo(0, s * .3); ctx.bezierCurveTo(0, 0, -s, 0, -s, s * .35); ctx.bezierCurveTo(-s, s * .8, 0, s * 1.05, 0, s * 1.3); ctx.bezierCurveTo(0, s * 1.05, s, s * .8, s, s * .35); ctx.bezierCurveTo(s, 0, 0, 0, 0, s * .3); ctx.fill(); }
+  function loop() {
+    if (raf) return;
+    const step = () => {
+      ctx.clearRect(0, 0, W, H); parts = parts.filter(p => p.life > 0 && p.y < H + 40);
+      for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += .1; p.vx *= .99; p.life -= p.decay; p.r += p.vr;
+        ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+        if (p.heart) drawHeart(p.w * .6); else ctx.fillRect(-p.w / 2, -p.w / 4, p.w, p.w / 2); ctx.restore(); }
+      ctx.globalAlpha = 1;
+      if (parts.length) raf = requestAnimationFrame(step); else { raf = null; ctx.clearRect(0, 0, W, H); }
+    };
+    raf = requestAnimationFrame(step);
+  }
+
+  // ---------- scenes ----------
+  const scenes = $$('.scene'), dots = $('#dots'); let cur = 0, autoTimer = null;
+  scenes.forEach((s, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', `Scene ${i + 1}`); b.onclick = () => go(i); dots.append(b); });
+  const later = (fn, ms) => { clearTimeout(autoTimer); autoTimer = setTimeout(fn, ms); };
+  const enter = [showEnvelope, showBook, showMsgs, showStrip, showSong, () => showBq(), showFinale];
+  const S = { env: 0, book: 1, msgs: 2, strip: 3, song: 4, bq: 5, finale: 6 };
+  function go(i) {
+    if (i < 0 || i >= scenes.length) return;
+    clearTimeout(autoTimer); cur = i;
+    scenes.forEach((s, k) => s.classList.toggle('on', k === i));
+    $$('button', dots).forEach((d, k) => { d.classList.toggle('active', k === i); d.classList.toggle('done', k < i); });
+    $('#sceneName').textContent = `${i + 1} of ${scenes.length} · ${scenes[i].dataset.name}`;
+    $('#prev').disabled = i === 0; $('#next').disabled = i === scenes.length - 1;
+    enter[i]();
+  }
+  $('#next').onclick = () => go(cur + 1); $('#prev').onclick = () => go(cur - 1); $('#replay').onclick = e => { e.stopPropagation(); go(0); };
+  addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(cur + 1); if (e.key === 'ArrowLeft') go(cur - 1); });
+
+  // 1 envelope
+  const env = $('#envelope');
+  function showEnvelope() { env.classList.remove('open'); $('.hint.big').textContent = 'click me!'; }
+  scenes[S.env].onclick = () => {
+    if (env.classList.contains('open')) return go(S.book);
+    env.classList.add('open');
+    if (!musicOn()) toggleMusic();
+    const r = env.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 3, 40, 6, true);
+    $('.hint.big').textContent = 'tap again to continue';
+  };
+
+  // 3 book
+  const book = $('#book');
+  function showBook() { book.classList.remove('flip'); }
+  scenes[S.book].onclick = () => { if (book.classList.contains('flip')) return go(S.msgs); book.classList.add('flip'); };
+
+  // 4 messages
+  let shown = 0;
+  function showMsgs() { shown = 0; $('#row1').classList.remove('show'); $('#row2').classList.remove('show'); $('#msgHint').textContent = 'tap to read the next note'; setTimeout(() => { $('#row1').classList.add('show'); shown = 1; }, 150); }
+  scenes[S.msgs].onclick = () => { if (shown < 2) { $('#row2').classList.add('show'); shown = 2; $('#msgHint').textContent = 'tap to continue'; } else go(S.strip); };
+
+  // 5 film strip
+  const snap = $('#snap'), reelBox = $('#reel'), reelTrack = $('#reelTrack');
+  let snapTimer = null;
+  function hideSnap() { clearTimeout(snapTimer); snap.classList.remove('show'); reelBox.classList.remove('paused'); }
+  function showStrip() {
+    hideSnap(); reelTrack.classList.remove('run'); void reelTrack.offsetWidth; reelTrack.classList.add('run');
+  }
+  scenes[S.strip].onclick = e => {
+    const st = e.target.closest('.rs');
+    if (st) { st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); const r = st.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 22, 5, true); return; }
+    const fr = e.target.closest('.frame');
+    if (e.target.closest('.snap') || (snap.classList.contains('show') && !fr)) return hideSnap();
+    if (!fr) return go(S.song);
+    const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+    $('img', snap).src = $('img', fr).src; $('img', snap).style.objectPosition = $('img', fr).style.objectPosition;
+    snap.classList.add('show'); reelBox.classList.add('paused');
+    clearTimeout(snapTimer); snapTimer = setTimeout(hideSnap, 2600);
+  };
+
+  // 6 cassette + song
+  // music: the song starts when the envelope is tapped and keeps playing through every scene
+  const cass = $('#cassette'), song = $('#song'), musicTag = $('#musicTag');
+  let songOk = true; song.addEventListener('error', () => { songOk = false; });
+  const musicOn = () => !song.paused || tuneOn;
+  function setCass(on) {
+    cass.classList.toggle('playing', on); cass.setAttribute('aria-pressed', on); $('#cassTxt').textContent = on ? 'playing ♪' : 'click me!';
+    musicTag.setAttribute('aria-pressed', on); musicTag.textContent = on ? '♪ music on' : '♪ music off';
+  }
+  function toggleMusic(onBlocked) {
+    if (tuneOn) { stopTune(); return; }
+    if (!song.paused) { song.pause(); setCass(false); return; }
+    if (songOk) song.play().then(() => setCass(true)).catch(err => {
+      if (err && err.name === 'NotAllowedError') { if (onBlocked) onBlocked(); return; } // browser wants a tap first
+      songOk = false; startTune(); setCass(true);
+    });
+    else { startTune(); setCass(true); }
+  }
+  function showSong() { setCass(musicOn()); }
+  cass.onclick = e => { e.stopPropagation(); toggleMusic(); };
+  musicTag.onclick = () => toggleMusic();
+  song.addEventListener('ended', () => setCass(false));
+  scenes[S.song].onclick = () => go(S.bq);
+
+  // 7 bouquet: tap each bud to bloom it
+  const buds = $$('.bq .bud'), bqWrap = $('.bq-wrap');
+  const bloomed = () => buds.filter(b => b.classList.contains('bloom')).length;
+  const bqNotes = [
+    "You're our one and only best friend, Mom. 💛",
+    "The sweetest mom in the whole wide world. 🌹",
+    "You understand us without us saying a word. ✨",
+    "Your hugs fix everything. Always have. 🤍",
+    "You're the soul of our home and our biggest cheerleader. 📣",
+    "Everything good in us, we learned from you. 🌸",
+    "We love you more than all the flowers in the world. ♡"
+  ];
+  function showBq() { buds.forEach(b => b.classList.remove('bloom')); bqWrap.classList.remove('done'); $('#bqNote').classList.remove('show'); $('#bqHint').textContent = 'tap each bud to make it bloom'; }
+  function bloom(b) {
+    if (b.classList.contains('bloom')) return;
+    b.classList.add('bloom');
+    const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 16, 4, true);
+    const n = bloomed();
+    const nt = $('#bqNote'); nt.classList.remove('show'); void nt.offsetWidth; nt.textContent = bqNotes[n - 1] || ''; nt.classList.add('show');
+    if (n === buds.length) {
+      bqWrap.classList.add('done'); $('#bqHint').textContent = 'tap to continue';
+      rain(reduced ? 20 : 70); burst(innerWidth / 2, innerHeight / 2, 60, 8, true);
+    } else $('#bqHint').textContent = `${buds.length - n} more to bloom…`;
+  }
+  buds.forEach(b => b.onclick = e => { e.stopPropagation(); bloom(b); });
+  scenes[S.bq].onclick = () => { if (bloomed() < buds.length) { bloom(buds.find(b => !b.classList.contains('bloom'))); } else go(S.finale); };
+
+  // 8 finale
+  function showFinale() { rain(reduced ? 30 : 110); }
+  scenes[S.finale].onclick = e => { if (e.target.closest('button')) return; rain(60); };
+  $('#moreFx').onclick = e => { e.stopPropagation(); rain(140); burst(innerWidth / 2, innerHeight / 2, 80, 9, true); };
+
+  // ---------- tune (Web Audio, synthesized) ----------
+  let ac = null, nodes = [], tuneOn = false, tuneTimer = null;
+  const melody = [[392,.75],[392,.25],[440,1],[392,1],[523,1],[494,2],[392,.75],[392,.25],[440,1],[392,1],[587,1],[523,2],[392,.75],[392,.25],[784,1],[659,1],[523,1],[494,1],[440,2],[698,.75],[698,.25],[659,1],[523,1],[587,1],[523,2]];
+  function startTune() {
+    tuneOn = true;
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    ac.resume(); const beat = .42; let t = ac.currentTime + .05;
+    for (const [f, d] of melody) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + d * beat * .95);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d * beat); nodes.push(o); t += d * beat; }
+    tuneTimer = setTimeout(() => { if (tuneOn) startTune(); }, (t - ac.currentTime) * 1000 + 800);
+  }
+  function stopTune() { if (!tuneOn) return; tuneOn = false; clearTimeout(tuneTimer); nodes.forEach(o => { try { o.stop(); } catch {} }); nodes = []; setCass(false); }
+
+  // ---------- personalize ----------
+  const panel = $('#panel');
+  const fields = { name: '#fName', age: '#fAge', book: '#fBook', msg1: '#fMsg1', msg2: '#fMsg2', note: '#fNote', from: '#fFrom' };
+  $('#personalize').onclick = () => { for (const k in fields) $(fields[k]).value = data[k]; panel.hidden = false; $('#fName').focus(); };
+  $('#closePanel').onclick = () => panel.hidden = true;
+  $('#form').onsubmit = e => {
+    e.preventDefault();
+    for (const k in fields) { const v = $(fields[k]).value.trim(); data[k] = k === 'age' ? v : (v || defaults[k]); }
+    try { localStorage.setItem('birthday-card',JSON.stringify(data)); } catch {}
+    applyData(); panel.hidden = true; go(0);
+  };
+
+  applyData(); go(0);
+})();
+</script>
+</body>
+</html>
