@@ -1,0 +1,4 @@
+# Keep personal photos and music out of the repository
+photos/*
+!photos/README.txt
+*.mp3
